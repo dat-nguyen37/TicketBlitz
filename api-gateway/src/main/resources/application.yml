@@ -1,0 +1,103 @@
+server:
+  port: ${API_GATEWAY_PORT:8080}
+
+spring:
+  application:
+    name: api-gateway
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+  cloud:
+    gateway:
+      default-filters:
+        - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin, RETAIN_UNIQUE
+      globalcors:
+        add-to-simple-url-handler-mapping: true
+        cors-configurations:
+          '[/**]':
+            allowedOriginPatterns:
+              - "${FRONTEND_URL:http://localhost:5173}"
+              - "http://localhost:*"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - PATCH
+              - DELETE
+              - OPTIONS
+            allowedHeaders:
+              - "*"
+            exposedHeaders:
+              - "X-Trace-Id"
+              - "X-RateLimit-Remaining"
+            allowCredentials: true
+            maxAge: 3600
+      routes:
+        # Ticket Service (Java :8081)
+        - id: ticket-service
+          uri: ${TICKET_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/events/**,/api/seats/**,/api/admin/events/**
+          filters:
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 50
+                redis-rate-limiter.burstCapacity: 100
+                redis-rate-limiter.requestedTokens: 1
+                key-resolver: "#{@userOrIpKeyResolver}"
+
+        # Order & Payment Service - Auth & SePay Webhook (Java :8082)
+        - id: order-payment-service-auth
+          uri: ${ORDER_PAYMENT_SERVICE_URL:http://localhost:8082}
+          predicates:
+            - Path=/api/auth/**,/api/payments/sepay/webhook
+
+        # Order & Payment Service - Orders, Payments, Wallet, Admin (Java :8082)
+        - id: order-payment-service
+          uri: ${ORDER_PAYMENT_SERVICE_URL:http://localhost:8082}
+          predicates:
+            - Path=/api/orders/**,/api/payments/**,/api/wallet/**,/api/admin/withdrawals/**,/api/admin/analytics/**
+          filters:
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 30
+                redis-rate-limiter.burstCapacity: 60
+                redis-rate-limiter.requestedTokens: 1
+                key-resolver: "#{@userOrIpKeyResolver}"
+
+        # Notification Service - REST API (Node.js :8083)
+        - id: notification-service-rest
+          uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8083}
+          predicates:
+            - Path=/api/notifications/**,/api/my-tickets/**
+          filters:
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 40
+                redis-rate-limiter.burstCapacity: 80
+                redis-rate-limiter.requestedTokens: 1
+                key-resolver: "#{@userOrIpKeyResolver}"
+
+        # Notification Service - Socket.IO (HTTP polling & WebSocket upgrade, Node.js :8083)
+        - id: notification-service-socketio
+          uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8083}
+          predicates:
+            - Path=/socket.io/**
+
+ticketblitz:
+  jwt:
+    secret: ${JWT_SECRET:TicketBlitzSuperSecretJwtKeyForHS256Signing2026!}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics,gateway
+  endpoint:
+    health:
+      show-details: when_authorized
+  metrics:
+    tags:
+      application: ${spring.application.name}
