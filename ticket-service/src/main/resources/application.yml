@@ -55,3 +55,9 @@ management:
   metrics:
     tags:
       application: ${spring.application.name}
+
+ticketblitz:
+  seed:
+    enabled: ${TICKET_SEED_ENABLED:true}
+  redis:
+    warm-on-startup: ${TICKET_REDIS_WARM_ON_STARTUP:true}
