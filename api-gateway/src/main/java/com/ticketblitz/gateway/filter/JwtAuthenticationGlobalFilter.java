@@ -37,7 +37,8 @@ public class JwtAuthenticationGlobalFilter implements GlobalFilter, Ordered {
     private static final String BEARER_PREFIX = "Bearer ";
 
     private static final List<String> PUBLIC_PATH_PREFIXES = List.of(
-            "/api/auth/",
+            "/api/auth/login",
+            "/api/auth/register",
             "/api/payments/sepay/webhook",
             "/socket.io",
             "/actuator"

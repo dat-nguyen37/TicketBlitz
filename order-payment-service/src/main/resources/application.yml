@@ -40,6 +40,8 @@ spring:
         spring.json.trusted.packages: "com.ticketblitz.common.event"
 
 ticketblitz:
+  seed:
+    enabled: ${ORDER_SEED_ENABLED:true}
   jwt:
     secret: ${JWT_SECRET:TicketBlitzSuperSecretJwtKeyForHS256Signing2026!}
     expiration-ms: ${JWT_EXPIRATION_MS:86400000}
