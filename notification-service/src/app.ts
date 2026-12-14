@@ -4,6 +4,8 @@ import { env } from './config/env';
 import { withTrace } from './config/logger';
 import { traceAndMetricsMiddleware } from './middleware/traceMiddleware';
 import { healthRouter } from './routes/healthRoutes';
+import { myTicketsRouter } from './routes/myTicketsRoutes';
+import { notificationRouter } from './routes/notificationRoutes';
 import { errorResponse } from './types/common';
 
 export function createApp(): Express {
@@ -19,6 +21,8 @@ export function createApp(): Express {
   app.use(traceAndMetricsMiddleware);
 
   app.use('/', healthRouter);
+  app.use('/api/notifications', notificationRouter);
+  app.use('/api/my-tickets', myTicketsRouter);
 
   app.use((req: Request, res: Response) => {
     res.status(404).json(errorResponse('RESOURCE_NOT_FOUND', `Route not found: ${req.path}`, req.traceId));
