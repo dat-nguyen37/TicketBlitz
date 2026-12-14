@@ -53,10 +53,12 @@ public class SeatServiceImpl implements SeatService {
             String rawStatus = liveStatuses.getOrDefault(seat.getSeatCode(), seat.getStatus().name());
             String normalizedStatus;
             String lockedByUserId = null;
+            Integer holdRemainingSeconds = null;
 
             if (RedisSeatKeyHelper.isLockedValue(rawStatus)) {
                 normalizedStatus = "LOCKED";
                 lockedByUserId = RedisSeatKeyHelper.extractLockedUserId(rawStatus);
+                holdRemainingSeconds = redisSeatEngine.getHoldRemainingUiSeconds(eventId, seat.getSeatCode());
                 lockedCount++;
             } else if (RedisSeatKeyHelper.STATUS_SOLD.equals(rawStatus)) {
                 normalizedStatus = RedisSeatKeyHelper.STATUS_SOLD;
@@ -78,6 +80,7 @@ public class SeatServiceImpl implements SeatService {
                     .price(seat.getSeatTier().getPrice())
                     .status(normalizedStatus)
                     .lockedByUserId(lockedByUserId)
+                    .holdRemainingSeconds(holdRemainingSeconds)
                     .build());
         }
 

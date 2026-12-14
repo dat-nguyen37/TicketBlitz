@@ -66,7 +66,7 @@ public class EventServiceImpl implements EventService {
 
         String searchPattern = StringUtils.hasText(search)
                 ? "%" + search.trim().toLowerCase(Locale.ROOT) + "%"
-                : "";
+                : "%";
 
         Page<EventSummaryResponse> result = eventRepository.findEventSummaries(
                 category, status, searchPattern, pageable);

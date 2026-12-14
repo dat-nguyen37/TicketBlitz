@@ -44,5 +44,9 @@ public class SeatMapResponse {
          * Present only when status == LOCKED
          */
         private String lockedByUserId;
+        /**
+         * Remaining UI countdown seconds derived from real Redis hold key TTL (present only when status == LOCKED)
+         */
+        private Integer holdRemainingSeconds;
     }
 }

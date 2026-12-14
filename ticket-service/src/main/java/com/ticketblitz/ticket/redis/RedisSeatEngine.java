@@ -21,5 +21,7 @@ public interface RedisSeatEngine {
 
     boolean hasAnyHeldSeat(UUID eventId, List<String> seatCodes);
 
+    int getHoldRemainingUiSeconds(UUID eventId, String seatCode);
+
     void handleHoldExpired(UUID eventId, String seatCode);
 }

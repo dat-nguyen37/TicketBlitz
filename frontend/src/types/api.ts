@@ -91,6 +91,7 @@ export interface SeatItem {
   price: number;
   status: SeatStatus;
   lockedByUserId?: string | null;
+  holdRemainingSeconds?: number | null;
 }
 
 export interface SeatMapResponse {

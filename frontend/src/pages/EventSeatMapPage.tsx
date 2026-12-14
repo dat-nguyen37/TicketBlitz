@@ -39,6 +39,7 @@ export function EventSeatMapPage() {
     queryKey: ['event-seats', eventId],
     queryFn: () => apiRequest<SeatMapResponse>(`/api/events/${eventId}/seats`),
     enabled: Boolean(eventId),
+    refetchOnMount: 'always',
   });
 
   // Subscribe to realtime Socket.IO seat updates for this event
@@ -105,9 +106,35 @@ export function EventSeatMapPage() {
     };
   }, [socket, eventId, queryClient]);
 
-  // Countdown tick when user has active held seats
+  const myHeldSeats = useMemo(() => {
+    if (!seatMap || !user) return [];
+    return seatMap.seats.filter(
+      (s) => s.status === 'LOCKED' && s.lockedByUserId === user.id
+    );
+  }, [seatMap, user]);
+
+  // Sync countdown directly from real Redis TTL whenever seatMap updates (e.g. navigating back & re-entering)
   useEffect(() => {
-    if (countdownSeconds <= 0) return;
+    if (!seatMap || !user) return;
+    const held = seatMap.seats.filter(
+      (s) => s.status === 'LOCKED' && s.lockedByUserId === user.id
+    );
+    if (held.length === 0) {
+      setCountdownSeconds(0);
+      return;
+    }
+    const ttls = held
+      .map((s) => s.holdRemainingSeconds)
+      .filter((v): v is number => typeof v === 'number' && v >= 0);
+    if (ttls.length > 0) {
+      setCountdownSeconds(Math.min(...ttls));
+    }
+  }, [seatMap, user]);
+
+  // Smooth 1-second countdown tick while user has active held seats
+  const isCounting = countdownSeconds > 0;
+  useEffect(() => {
+    if (!isCounting) return;
     const timer = window.setInterval(() => {
       setCountdownSeconds((prev) => {
         if (prev <= 1) {
@@ -118,14 +145,7 @@ export function EventSeatMapPage() {
       });
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [countdownSeconds, eventId, queryClient]);
-
-  const myHeldSeats = useMemo(() => {
-    if (!seatMap || !user) return [];
-    return seatMap.seats.filter(
-      (s) => s.status === 'LOCKED' && s.lockedByUserId === user.id
-    );
-  }, [seatMap, user]);
+  }, [isCounting, eventId, queryClient]);
 
   const totalSelectedAmount = useMemo(
     () => myHeldSeats.reduce((sum, s) => sum + Number(s.price), 0),
@@ -230,7 +250,7 @@ export function EventSeatMapPage() {
           tierName: s.tierName,
           unitPrice: Number(s.price),
         })),
-        countdownSeconds: countdownSeconds || 300,
+        countdownSeconds,
       },
     });
   };
@@ -443,7 +463,7 @@ export function EventSeatMapPage() {
             {myHeldSeats.length > 0 && (
               <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 px-3 py-1 text-xs font-bold text-amber-300">
                 <Clock className="h-3.5 w-3.5" />
-                {formatCountdown(countdownSeconds || 300)}
+                {formatCountdown(countdownSeconds)}
               </div>
             )}
           </div>

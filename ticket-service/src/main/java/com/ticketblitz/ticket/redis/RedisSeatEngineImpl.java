@@ -254,6 +254,17 @@ public class RedisSeatEngineImpl implements RedisSeatEngine {
     }
 
     @Override
+    public int getHoldRemainingUiSeconds(UUID eventId, String seatCode) {
+        Long ttlSeconds = redisTemplate.getExpire(RedisSeatKeyHelper.holdKey(eventId, seatCode), TimeUnit.SECONDS);
+        if (ttlSeconds == null || ttlSeconds <= 0) {
+            return 0;
+        }
+        long graceBuffer = RedisSeatKeyHelper.HOLD_TTL_SECONDS - RedisSeatKeyHelper.UI_COUNTDOWN_SECONDS;
+        long uiRemaining = ttlSeconds - graceBuffer;
+        return (int) Math.max(0, Math.min(RedisSeatKeyHelper.UI_COUNTDOWN_SECONDS, uiRemaining));
+    }
+
+    @Override
     public void handleHoldExpired(UUID eventId, String seatCode) {
         RLock lock = redissonClient.getLock(RedisSeatKeyHelper.lockKey(eventId, seatCode));
         boolean locked = false;

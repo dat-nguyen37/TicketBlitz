@@ -40,8 +40,7 @@ public interface EventRepository extends JpaRepository<Event, UUID> {
             FROM Event e
             WHERE (:category IS NULL OR e.category = :category)
               AND (:status IS NULL OR e.status = :status)
-              AND (:searchPattern = ''
-                   OR LOWER(e.title) LIKE :searchPattern
+              AND (LOWER(e.title) LIKE :searchPattern
                    OR LOWER(e.venue) LIKE :searchPattern
                    OR LOWER(e.city) LIKE :searchPattern)
             """)
